@@ -1,100 +1,100 @@
 
 import React, { useState, useEffect } from 'react';
-import { User, Lesson, View } from './types';
-import { storageService } from './services/storageService';
-import { Auth } from './components/Auth';
-import { Dashboard } from './components/Dashboard';
-import { LessonEditor } from './components/LessonEditor';
+import { Lesson, User } from './types';
+import Auth from './components/Auth';
+import Dashboard from './components/Dashboard';
+import Editor from './components/Editor';
 
 const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
-  const [currentView, setCurrentView] = useState<View>(View.AUTH);
+  const [currentView, setCurrentView] = useState<'dashboard' | 'editor'>('dashboard');
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
 
+  // Persistence
   useEffect(() => {
-    const currentUser = storageService.getCurrentUser();
-    if (currentUser) {
-      setUser(currentUser);
-      setCurrentView(View.DASHBOARD);
-      setLessons(storageService.getLessons(currentUser.id));
-    }
+    const savedUser = localStorage.getItem('linguist_user');
+    const savedLessons = localStorage.getItem('linguist_lessons');
+    if (savedUser) setUser(JSON.parse(savedUser));
+    if (savedLessons) setLessons(JSON.parse(savedLessons));
   }, []);
 
-  const handleAuth = (loggedInUser: User) => {
-    storageService.setCurrentUser(loggedInUser);
-    setUser(loggedInUser);
-    setLessons(storageService.getLessons(loggedInUser.id));
-    setCurrentView(View.DASHBOARD);
+  useEffect(() => {
+    if (user) localStorage.setItem('linguist_user', JSON.stringify(user));
+    else localStorage.removeItem('linguist_user');
+  }, [user]);
+
+  useEffect(() => {
+    localStorage.setItem('linguist_lessons', JSON.stringify(lessons));
+  }, [lessons]);
+
+  const handleLogin = (u: User) => {
+    setUser(u);
+    setCurrentView('dashboard');
   };
 
   const handleLogout = () => {
-    storageService.setCurrentUser(null);
     setUser(null);
-    setLessons([]);
-    setCurrentView(View.AUTH);
   };
 
   const handleNewLesson = () => {
-    if (!user) return;
     const newLesson: Lesson = {
-      id: Math.random().toString(36).substr(2, 9),
-      userId: user.id,
+      id: Date.now().toString(),
       title: 'Untitled Lesson',
-      originalText: '',
-      createdAt: Date.now(),
-      updatedAt: Date.now()
+      content: '',
+      results: [],
+      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      status: 'DRAFT'
     };
     setActiveLesson(newLesson);
-    setCurrentView(View.LESSON_EDITOR);
+    setCurrentView('editor');
   };
 
   const handleSelectLesson = (lesson: Lesson) => {
     setActiveLesson(lesson);
-    setCurrentView(View.LESSON_EDITOR);
+    setCurrentView('editor');
   };
 
   const handleSaveLesson = (updatedLesson: Lesson) => {
-    storageService.saveLesson(updatedLesson);
-    setLessons(storageService.getLessons(user!.id));
+    setLessons(prev => {
+      const exists = prev.find(l => l.id === updatedLesson.id);
+      if (exists) {
+        return prev.map(l => l.id === updatedLesson.id ? updatedLesson : l);
+      }
+      return [updatedLesson, ...prev];
+    });
     setActiveLesson(updatedLesson);
   };
 
   const handleDeleteLesson = (id: string) => {
-    if (window.confirm('Are you sure you want to delete this lesson?')) {
-      storageService.deleteLesson(id);
-      setLessons(storageService.getLessons(user!.id));
+    if (confirm("Ushbu darsni o'chirmoqchimisiz?")) {
+      setLessons(prev => prev.filter(l => l.id !== id));
     }
   };
 
-  const navigateBack = () => {
-    setCurrentView(View.DASHBOARD);
-    setActiveLesson(null);
-  };
+  if (!user) {
+    return <Auth onLogin={handleLogin} />;
+  }
+
+  if (currentView === 'editor' && activeLesson) {
+    return (
+      <Editor
+        lesson={activeLesson}
+        onBack={() => setCurrentView('dashboard')}
+        onSave={handleSaveLesson}
+      />
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-indigo-100 selection:text-indigo-900">
-      {currentView === View.AUTH && <Auth onAuth={handleAuth} />}
-      
-      {currentView === View.DASHBOARD && user && (
-        <Dashboard 
-          user={user} 
-          lessons={lessons} 
-          onNewLesson={handleNewLesson}
-          onSelectLesson={handleSelectLesson}
-          onLogout={handleLogout}
-          onDeleteLesson={handleDeleteLesson}
-        />
-      )}
-
-      {currentView === View.LESSON_EDITOR && activeLesson && (
-        <LessonEditor 
-          lesson={activeLesson}
-          onSave={handleSaveLesson}
-          onBack={navigateBack}
-        />
-      )}
-    </div>
+    <Dashboard
+      user={user}
+      lessons={lessons}
+      onNewLesson={handleNewLesson}
+      onSelectLesson={handleSelectLesson}
+      onLogout={handleLogout}
+      onDeleteLesson={handleDeleteLesson}
+    />
   );
 };
 

@@ -1,8 +1,6 @@
 
 import React from 'react';
-import { User, Lesson } from '../types';
-import { Button } from './Button';
-import { storageService } from '../services/storageService';
+import { Lesson, User } from '../types';
 
 interface DashboardProps {
   user: User;
@@ -13,88 +11,68 @@ interface DashboardProps {
   onDeleteLesson: (id: string) => void;
 }
 
-export const Dashboard: React.FC<DashboardProps> = ({ 
-  user, 
-  lessons, 
-  onNewLesson, 
-  onSelectLesson, 
-  onLogout,
-  onDeleteLesson
-}) => {
-  const formatDate = (timestamp: number) => {
-    return new Date(timestamp).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
-  };
-
+const Dashboard: React.FC<DashboardProps> = ({ user, lessons, onNewLesson, onSelectLesson, onLogout, onDeleteLesson }) => {
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12">
-      <header className="flex justify-between items-end mb-12">
-        <div>
-          <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Xush kelibsiz, {user.name}</h1>
-          <p className="text-slate-500 mt-2 text-lg">Ingliz tili matnlaringizni tekshiring</p>
+    <div className="max-w-6xl mx-auto p-6 md:p-12 space-y-12 bg-[#fcfdfe] min-h-screen">
+      <header className="flex flex-wrap justify-between items-start gap-4">
+        <div className="space-y-1">
+          <h1 className="text-4xl font-bold text-[#1e293b] tracking-tight">Xush kelibsiz, {user.name}</h1>
+          <p className="text-slate-400 font-medium text-lg">Ingliz tili matnlaringizni tekshiring</p>
         </div>
-        <div className="flex gap-3">
-          <Button variant="ghost" onClick={onLogout}>Chiqish</Button>
-          <Button onClick={onNewLesson} className="px-6 py-6 text-lg">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-            Yangi Dars
-          </Button>
+        <div className="flex items-center gap-8">
+          <button onClick={onLogout} className="text-slate-400 font-medium hover:text-red-500 transition-colors">Chiqish</button>
+          <button
+            onClick={onNewLesson}
+            className="flex items-center gap-2 px-6 py-4 bg-[#7c3aed] text-white font-bold rounded-2xl hover:bg-[#6d28d9] transition-all active:scale-[0.98] shadow-lg shadow-violet-100"
+          >
+            <span className="text-2xl leading-none font-light">+</span>
+            <span className="ml-1">Yangi Dars</span>
+          </button>
         </div>
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {lessons.length === 0 ? (
-          <div className="col-span-full py-24 text-center bg-white rounded-3xl border border-slate-200 shadow-sm">
-            <div className="w-20 h-20 bg-indigo-50 text-indigo-400 rounded-full flex items-center justify-center mx-auto mb-6">
+        {lessons.map((lesson) => (
+          <div
+            key={lesson.id}
+            onClick={() => onSelectLesson(lesson)}
+            className="group relative bg-white border border-slate-100 rounded-[1.5rem] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_50px_rgb(0,0,0,0.08)] hover:border-violet-100 transition-all cursor-pointer flex flex-col justify-between h-[280px]"
+          >
+            <button
+              onClick={(e) => { e.stopPropagation(); onDeleteLesson(lesson.id); }}
+              className="absolute top-6 right-6 p-2 text-slate-200 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+            <div className="space-y-4">
+              <h3 className="text-xl font-bold text-slate-800">{lesson.title || 'Untitled Lesson'}</h3>
+              <p className="text-slate-400 text-sm italic line-clamp-4 leading-relaxed font-light">
+                "{lesson.content || "Matn hali kiritilmagan..."}"
+              </p>
+            </div>
+            <div className="flex justify-between items-center pt-6">
+              <span className="text-xs font-bold text-slate-300 uppercase tracking-widest">{lesson.date}</span>
+              <span className={`px-4 py-1.5 text-[10px] font-bold rounded-lg tracking-wider ${lesson.status === 'CHECKED' ? 'bg-[#7c3aed] text-white' : 'bg-slate-50 text-slate-300'}`}>
+                {lesson.status}
+              </span>
+            </div>
+          </div>
+        ))}
+        {lessons.length === 0 && (
+          <div className="col-span-full py-32 flex flex-col items-center justify-center text-slate-200 space-y-4">
+            <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center border border-slate-100">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
               </svg>
             </div>
-            <h3 className="text-2xl font-bold text-slate-900 mb-2">Hali darslar yo'q</h3>
-            <p className="text-slate-500 mb-8 max-w-sm mx-auto">Birinchi matningizni tekshirish uchun "Yangi Dars" tugmasini bosing.</p>
-            <Button onClick={onNewLesson} size="lg">Boshlash</Button>
+            <p className="font-medium text-slate-300">Hozircha darslar mavjud emas.</p>
           </div>
-        ) : (
-          lessons.map(lesson => (
-            <div 
-              key={lesson.id}
-              className="group bg-white rounded-2xl border border-slate-200 p-8 hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-500/5 transition-all cursor-pointer relative flex flex-col h-64"
-              onClick={() => onSelectLesson(lesson)}
-            >
-              <div className="flex justify-between items-start mb-4">
-                <h3 className="text-xl font-bold text-slate-900 truncate pr-8">{lesson.title}</h3>
-                <button 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDeleteLesson(lesson.id);
-                  }}
-                  className="text-slate-300 hover:text-red-500 p-2 transition-colors"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-                  </svg>
-                </button>
-              </div>
-              <p className="text-slate-500 text-sm line-clamp-3 mb-auto font-serif italic">
-                "{lesson.originalText || 'Bo\'sh matn...'}"
-              </p>
-              <div className="mt-6 pt-4 border-t border-slate-50 flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-tighter">{formatDate(lesson.createdAt)}</span>
-                {lesson.feedback ? (
-                  <span className="bg-indigo-600 text-white text-[10px] font-bold px-2 py-1 rounded tracking-tighter uppercase">Checked</span>
-                ) : (
-                  <span className="bg-slate-100 text-slate-500 text-[10px] font-bold px-2 py-1 rounded tracking-tighter uppercase">Draft</span>
-                )}
-              </div>
-            </div>
-          ))
         )}
       </div>
     </div>
   );
 };
+
+export default Dashboard;

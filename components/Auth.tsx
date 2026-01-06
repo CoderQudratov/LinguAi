@@ -1,104 +1,86 @@
 
 import React, { useState } from 'react';
 import { User } from '../types';
-import { storageService } from '../services/storageService';
-import { Button } from './Button';
 
 interface AuthProps {
-  onAuth: (user: User) => void;
+  onLogin: (user: User) => void;
 }
 
-export const Auth: React.FC<AuthProps> = ({ onAuth }) => {
+const Auth: React.FC<AuthProps> = ({ onLogin }) => {
   const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
   const [name, setName] = useState('');
-  const [error, setError] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-
-    const users = storageService.getUsers();
-
-    if (isLogin) {
-      const user = users.find(u => u.email === email);
-      if (user) {
-        onAuth(user);
-      } else {
-        setError('User not found. Please sign up.');
-      }
-    } else {
-      if (!name || !email) {
-        setError('Please fill in all fields.');
-        return;
-      }
-      if (users.find(u => u.email === email)) {
-        setError('User already exists.');
-        return;
-      }
-      const newUser: User = {
-        id: Math.random().toString(36).substr(2, 9),
-        email,
-        name
-      };
-      storageService.saveUser(newUser);
-      onAuth(newUser);
-    }
+    if (!email || !password || (!isLogin && !name)) return;
+    onLogin({ name: isLogin ? 'Hello' : name, email });
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden p-8 border border-slate-100">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-white">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-            </svg>
-          </div>
-          <h2 className="text-3xl font-bold text-slate-900 tracking-tight">LinguistAI</h2>
-          <p className="text-slate-500 mt-2">Professional English writing evaluator</p>
+    <div className="min-h-screen flex items-center justify-center p-6 bg-[#fcfdfe] font-inter">
+      <div className="w-full max-w-md bg-white rounded-[2.5rem] shadow-[0_20px_60px_rgb(0,0,0,0.05)] p-12 space-y-10 border border-slate-50">
+        <div className="text-center space-y-3">
+          <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">LinguistAI</h1>
+          <p className="text-slate-400 font-medium">
+            {isLogin ? 'Hisobingizga kiring' : 'Yangi hisob yarating'}
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {!isLogin && (
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Ism</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
-                placeholder="John Doe"
+                placeholder="Ismingizni kiriting"
+                className="w-full px-6 py-4 rounded-2xl border border-slate-100 focus:border-violet-300 focus:ring-4 focus:ring-violet-50 transition-all bg-slate-50/50 text-slate-700 placeholder:text-slate-300"
               />
             </div>
           )}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Email</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
-              placeholder="you@example.com"
+              placeholder="Emailingiz"
+              className="w-full px-6 py-4 rounded-2xl border border-slate-100 focus:border-violet-300 focus:ring-4 focus:ring-violet-50 transition-all bg-slate-50/50 text-slate-700 placeholder:text-slate-300"
             />
           </div>
-          
-          {error && <p className="text-red-500 text-sm">{error}</p>}
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Parol</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full px-6 py-4 rounded-2xl border border-slate-100 focus:border-violet-300 focus:ring-4 focus:ring-violet-50 transition-all bg-slate-50/50 text-slate-700 placeholder:text-slate-300"
+            />
+          </div>
 
-          <Button type="submit" className="w-full py-3">
-            {isLogin ? 'Log In' : 'Create Account'}
-          </Button>
+          <button
+            type="submit"
+            className="w-full py-5 bg-[#7c3aed] text-white font-bold rounded-2xl hover:bg-[#6d28d9] transition-all active:scale-[0.98] shadow-xl shadow-violet-100 mt-6"
+          >
+            {isLogin ? 'Kirish' : "Ro'yxatdan o'tish"}
+          </button>
         </form>
 
-        <div className="mt-6 text-center">
+        <div className="text-center pt-2">
           <button
             onClick={() => setIsLogin(!isLogin)}
-            className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
+            className="text-sm font-semibold text-slate-400 hover:text-[#7c3aed] transition-colors"
           >
-            {isLogin ? "Don't have an account? Sign Up" : "Already have an account? Log In"}
+            {isLogin ? "Hisobingiz yo'qmi? Ro'yxatdan o'ting" : "Hisobingiz bormi? Kiring"}
           </button>
         </div>
       </div>
     </div>
   );
 };
+
+export default Auth;
