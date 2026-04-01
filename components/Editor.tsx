@@ -1,8 +1,8 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Lesson } from '../types';
 import ResultLine from './ResultLine';
-import { checkText } from '../services/geminiService';
+import { checkText } from '../services/groqService';
 
 interface EditorProps {
   lesson: Lesson;
